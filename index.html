@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Kalkulačka</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            font-family: -apple-system, 'SF Pro Display', BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            min-height: 100vh;
+            color: white;
+        }
+
+        .calculator {
+            width: 100%;
+            max-width: 400px;
+            padding: 0 16px 32px;
+        }
+
+        .display {
+            text-align: right;
+            padding: 40px 8px 20px;
+        }
+
+        .display .expression {
+            font-size: 22px;
+            color: rgba(255,255,255,0.45);
+            min-height: 30px;
+            word-break: break-all;
+            font-weight: 300;
+        }
+
+        .display .result {
+            font-size: 80px;
+            font-weight: 200;
+            line-height: 1;
+            word-break: break-all;
+            letter-spacing: -2px;
+            margin-top: 4px;
+        }
+
+        .display .result.shrink-1 { font-size: 62px; }
+        .display .result.shrink-2 { font-size: 48px; }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+
+        button {
+            border: none;
+            border-radius: 50%;
+            width: 100%;
+            aspect-ratio: 1;
+            font-size: 34px;
+            font-weight: 400;
+            cursor: pointer;
+            transition: filter 0.08s;
+            -webkit-tap-highlight-color: transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(255,255,255,0);
+            transition: background 0.08s;
+        }
+
+        button:active::after {
+            background: rgba(255,255,255,0.25);
+        }
+
+        .btn-number {
+            background: #333;
+            color: white;
+        }
+
+        .btn-op {
+            background: #ff9500;
+            color: white;
+            font-size: 40px;
+            font-weight: 300;
+        }
+
+        .btn-op.active {
+            background: white;
+            color: #ff9500;
+        }
+
+        .btn-func {
+            background: #a5a5a5;
+            color: #000;
+            font-size: 28px;
+        }
+
+        .btn-zero {
+            border-radius: 100px;
+            grid-column: span 2;
+            aspect-ratio: auto;
+            padding-left: 30px;
+            text-align: left;
+        }
+
+        @media (max-width: 380px) {
+            .buttons { gap: 10px; }
+            button { font-size: 28px; }
+            .btn-op { font-size: 34px; }
+            .display .result { font-size: 64px; }
+        }
+
+        @media (max-height: 620px) {
+            .display .result { font-size: 56px; }
+            .display { padding: 16px 8px 12px; }
+            .calculator { padding-bottom: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <div class="expression" id="expression"></div>
+            <div class="result" id="result">0</div>
+        </div>
+        <div class="buttons">
+            <button class="btn-func" id="btnClear" onclick="clearAll()">AC</button>
+            <button class="btn-func" onclick="toggleSign()">+/&minus;</button>
+            <button class="btn-func" onclick="percent()">%</button>
+            <button class="btn-op" id="btnDivide" onclick="setOp('/')">&divide;</button>
+
+            <button class="btn-number" onclick="addDigit('7')">7</button>
+            <button class="btn-number" onclick="addDigit('8')">8</button>
+            <button class="btn-number" onclick="addDigit('9')">9</button>
+            <button class="btn-op" id="btnMultiply" onclick="setOp('*')">&times;</button>
+
+            <button class="btn-number" onclick="addDigit('4')">4</button>
+            <button class="btn-number" onclick="addDigit('5')">5</button>
+            <button class="btn-number" onclick="addDigit('6')">6</button>
+            <button class="btn-op" id="btnSubtract" onclick="setOp('-')">&minus;</button>
+
+            <button class="btn-number" onclick="addDigit('1')">1</button>
+            <button class="btn-number" onclick="addDigit('2')">2</button>
+            <button class="btn-number" onclick="addDigit('3')">3</button>
+            <button class="btn-op" id="btnAdd" onclick="setOp('+')">+</button>
+
+            <button class="btn-number btn-zero" onclick="addDigit('0')">0</button>
+            <button class="btn-number" onclick="addDecimal()">,</button>
+            <button class="btn-op" onclick="calculate()">=</button>
+        </div>
+    </div>
+
+    <script>
+        var current = '0';
+        var previous = null;
+        var operator = null;
+        var resetNext = false;
+        var typed = false;
+
+        function formatNumber(str) {
+            if (str === 'Chyba') return str;
+            var parts = str.split('.');
+            var intPart = parts[0];
+            var decPart = parts[1];
+            var negative = intPart[0] === '-';
+            if (negative) intPart = intPart.slice(1);
+            var formatted = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+            if (negative) formatted = '-' + formatted;
+            if (decPart !== undefined) formatted += ',' + decPart;
+            return formatted;
+        }
+
+        function updateDisplay() {
+            var el = document.getElementById('result');
+            var text = formatNumber(current);
+            el.textContent = text;
+            el.className = 'result';
+            if (text.length > 11) el.classList.add('shrink-2');
+            else if (text.length > 8) el.classList.add('shrink-1');
+        }
+
+        function updateClearButton() {
+            document.getElementById('btnClear').textContent = (current === '0' && !operator) ? 'AC' : 'C';
+        }
+
+        function updateExpression() {
+            var el = document.getElementById('expression');
+            if (previous !== null && operator) {
+                var opSymbol = {'+': '+', '-': '\u2212', '*': '\u00d7', '/': '\u00f7'}[operator];
+                el.textContent = formatNumber(previous) + ' ' + opSymbol;
+            } else {
+                el.textContent = '';
+            }
+        }
+
+        function highlightOp(op) {
+            var ids = {'/': 'btnDivide', '*': 'btnMultiply', '-': 'btnSubtract', '+': 'btnAdd'};
+            Object.values(ids).forEach(function(id) {
+                document.getElementById(id).classList.remove('active');
+            });
+            if (op && ids[op] && resetNext) {
+                document.getElementById(ids[op]).classList.add('active');
+            }
+        }
+
+        function addDigit(d) {
+            typed = true;
+            if (resetNext) {
+                current = d;
+                resetNext = false;
+            } else if (current === '0') {
+                current = d;
+            } else if (current === '-0') {
+                current = '-' + d;
+            } else if (current.replace('-', '').replace('.', '').length < 9) {
+                current = current + d;
+            }
+            highlightOp(null);
+            updateDisplay();
+            updateClearButton();
+        }
+
+        function addDecimal() {
+            typed = true;
+            if (resetNext) {
+                current = '0.';
+                resetNext = false;
+            } else if (current.indexOf('.') === -1) {
+                current = current + '.';
+            }
+            highlightOp(null);
+            updateDisplay();
+            updateClearButton();
+        }
+
+        function setOp(op) {
+            if (operator && !resetNext) {
+                calculate();
+            }
+            previous = current;
+            operator = op;
+            resetNext = true;
+            typed = false;
+            highlightOp(op);
+            updateExpression();
+            updateClearButton();
+        }
+
+        function calculate() {
+            if (operator === null || previous === null) return;
+
+            var a = parseFloat(previous);
+            var b = parseFloat(current);
+            var res;
+
+            switch (operator) {
+                case '+': res = a + b; break;
+                case '-': res = a - b; break;
+                case '*': res = a * b; break;
+                case '/': res = b === 0 ? 'Chyba' : a / b; break;
+            }
+
+            if (typeof res === 'number') {
+                res = parseFloat(res.toPrecision(9));
+                current = String(res);
+            } else {
+                current = res;
+            }
+
+            previous = null;
+            operator = null;
+            resetNext = true;
+            typed = false;
+            highlightOp(null);
+            updateExpression();
+            updateDisplay();
+            updateClearButton();
+        }
+
+        function clearAll() {
+            if (typed || resetNext) {
+                current = '0';
+                typed = false;
+                if (!operator) {
+                    previous = null;
+                    operator = null;
+                    resetNext = false;
+                    highlightOp(null);
+                    updateExpression();
+                }
+            } else {
+                current = '0';
+                previous = null;
+                operator = null;
+                resetNext = false;
+                highlightOp(null);
+                updateExpression();
+            }
+            updateDisplay();
+            updateClearButton();
+        }
+
+        function toggleSign() {
+            if (current !== '0' && current !== 'Chyba') {
+                current = String(-parseFloat(current));
+                updateDisplay();
+            }
+        }
+
+        function percent() {
+            if (operator && (operator === '+' || operator === '-')) {
+                current = String(parseFloat(previous) * parseFloat(current) / 100);
+            } else {
+                current = String(parseFloat(current) / 100);
+            }
+            updateDisplay();
+        }
+    </script>
+</body>
+</html>
