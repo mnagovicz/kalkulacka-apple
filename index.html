@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Valentine Kalkulačka</title>
+    <title>BLACK METAL Kalkulacka</title>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&display=swap');
+
         * {
             margin: 0;
             padding: 0;
@@ -16,17 +18,33 @@
         }
 
         body {
-            font-family: -apple-system, 'SF Pro Display', BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
-            background: #1a0a10;
+            font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+            background: #0a0a0a;
             display: flex;
             justify-content: center;
             align-items: flex-end;
             min-height: 100vh;
-            color: white;
+            color: #c8c8c8;
             overflow: hidden;
         }
 
-        .hearts {
+        /* Background noise texture */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(255,255,255,0.008) 2px,
+                rgba(255,255,255,0.008) 4px
+            );
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .fog {
             position: fixed;
             top: 0;
             left: 0;
@@ -37,19 +55,37 @@
             overflow: hidden;
         }
 
-        .heart {
+        .fog-layer {
             position: absolute;
-            top: -5%;
-            opacity: 0;
-            animation: fall linear infinite;
-            font-size: 20px;
+            width: 200%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, rgba(40,40,50,0.15) 0%, transparent 70%);
+            animation: drift linear infinite;
         }
 
-        @keyframes fall {
-            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
-            10% { opacity: 0.6; }
-            90% { opacity: 0.3; }
-            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        .fog-layer:nth-child(1) {
+            top: 20%;
+            animation-duration: 25s;
+        }
+
+        .fog-layer:nth-child(2) {
+            top: 50%;
+            animation-duration: 35s;
+            animation-delay: -10s;
+            opacity: 0.7;
+        }
+
+        .fog-layer:nth-child(3) {
+            top: 70%;
+            animation-duration: 20s;
+            animation-delay: -5s;
+            opacity: 0.5;
+        }
+
+        @keyframes drift {
+            0% { transform: translateX(-50%); }
+            50% { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
         }
 
         .calculator {
@@ -60,14 +96,25 @@
             z-index: 1;
         }
 
+        .title {
+            text-align: center;
+            font-family: 'UnifrakturMaguntia', cursive;
+            font-size: 28px;
+            color: #666;
+            padding: 16px 0 0;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px rgba(100,100,100,0.3);
+        }
+
         .display {
             text-align: right;
-            padding: 40px 8px 20px;
+            padding: 24px 8px 20px;
         }
 
         .display .expression {
             font-size: 22px;
-            color: rgba(255,182,193,0.55);
+            color: rgba(120,120,120,0.6);
             min-height: 30px;
             word-break: break-all;
             font-weight: 300;
@@ -75,12 +122,13 @@
 
         .display .result {
             font-size: 80px;
-            font-weight: 200;
+            font-weight: 100;
             line-height: 1;
             word-break: break-all;
             letter-spacing: -2px;
             margin-top: 4px;
-            color: #fff0f3;
+            color: #e0e0e0;
+            text-shadow: 0 0 15px rgba(200,200,200,0.1);
         }
 
         .display .result.shrink-1 { font-size: 62px; }
@@ -89,18 +137,18 @@
         .buttons {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 14px;
+            gap: 10px;
         }
 
         button {
-            border: none;
+            border: 1px solid #222;
             border-radius: 50%;
             width: 100%;
             aspect-ratio: 1;
-            font-size: 34px;
+            font-size: 32px;
             font-weight: 400;
             cursor: pointer;
-            transition: filter 0.08s, transform 0.1s;
+            transition: all 0.08s;
             -webkit-tap-highlight-color: transparent;
             position: relative;
             overflow: hidden;
@@ -115,36 +163,41 @@
         }
 
         button:active::after {
-            background: rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.06);
         }
 
         button:active {
             transform: scale(0.95);
+            border-color: #444;
         }
 
         .btn-number {
-            background: #3d1a27;
-            color: #ffd6e0;
+            background: #151515;
+            color: #999;
+            border-color: #1e1e1e;
         }
 
         .btn-op {
-            background: #e8396b;
-            color: white;
-            font-size: 40px;
+            background: #0d0d0d;
+            color: #b91c1c;
+            font-size: 38px;
             font-weight: 300;
-            box-shadow: 0 0 20px rgba(232, 57, 107, 0.3);
+            border-color: #1a1a1a;
+            text-shadow: 0 0 12px rgba(185, 28, 28, 0.4);
         }
 
         .btn-op.active {
-            background: #ffd6e0;
-            color: #e8396b;
-            box-shadow: 0 0 25px rgba(255, 214, 224, 0.4);
+            background: #b91c1c;
+            color: #0a0a0a;
+            text-shadow: none;
+            box-shadow: 0 0 20px rgba(185, 28, 28, 0.3);
         }
 
         .btn-func {
-            background: #8b3a5c;
-            color: #ffd6e0;
-            font-size: 28px;
+            background: #1a1a1a;
+            color: #555;
+            font-size: 26px;
+            border-color: #222;
         }
 
         .btn-zero {
@@ -155,23 +208,39 @@
             text-align: left;
         }
 
+        .pentagram {
+            text-align: center;
+            padding: 8px 0;
+            font-size: 12px;
+            color: #222;
+            letter-spacing: 6px;
+        }
+
         @media (max-width: 380px) {
-            .buttons { gap: 10px; }
-            button { font-size: 28px; }
-            .btn-op { font-size: 34px; }
+            .buttons { gap: 8px; }
+            button { font-size: 26px; }
+            .btn-op { font-size: 32px; }
             .display .result { font-size: 64px; }
+            .title { font-size: 22px; }
         }
 
         @media (max-height: 620px) {
             .display .result { font-size: 56px; }
-            .display { padding: 16px 8px 12px; }
+            .display { padding: 12px 8px 10px; }
             .calculator { padding-bottom: 16px; }
+            .title { padding-top: 8px; font-size: 20px; }
         }
     </style>
 </head>
 <body>
-    <div class="hearts" id="hearts"></div>
+    <div class="fog">
+        <div class="fog-layer"></div>
+        <div class="fog-layer"></div>
+        <div class="fog-layer"></div>
+    </div>
     <div class="calculator">
+        <div class="title">Kalkulacka</div>
+        <div class="pentagram">&#9760; &#9760; &#9760;</div>
         <div class="display">
             <div class="expression" id="expression"></div>
             <div class="result" id="result">0</div>
@@ -201,25 +270,10 @@
             <button class="btn-number" onclick="addDecimal()">,</button>
             <button class="btn-op" onclick="calculate()">=</button>
         </div>
+        <div class="pentagram" style="padding-top:14px">&#10013; &#9876; &#10013;</div>
     </div>
 
     <script>
-        // Falling hearts
-        (function() {
-            var container = document.getElementById('hearts');
-            var symbols = ['\u2764', '\u1F493', '\u2665', '\u2661'];
-            for (var i = 0; i < 15; i++) {
-                var heart = document.createElement('span');
-                heart.className = 'heart';
-                heart.textContent = symbols[i % symbols.length];
-                heart.style.left = (Math.random() * 100) + '%';
-                heart.style.animationDuration = (8 + Math.random() * 12) + 's';
-                heart.style.animationDelay = (Math.random() * 10) + 's';
-                heart.style.fontSize = (14 + Math.random() * 16) + 'px';
-                container.appendChild(heart);
-            }
-        })();
-
         var current = '0';
         var previous = null;
         var operator = null;
